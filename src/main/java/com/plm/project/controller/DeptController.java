@@ -3,7 +3,10 @@ package com.plm.project.controller;
 import com.plm.project.dto.DeleteCheckResultDto;
 import com.plm.project.entity.Dept;
 import com.plm.project.service.DeptService;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.UpdateGroup;
 import com.plm.project.vo.DeptVo;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.plm.project.common.R;
 import java.util.List;
@@ -74,7 +77,7 @@ public class DeptController {
      * @return 新增结果
      */
     @PostMapping("/add")
-    public R add(@RequestBody Dept dept) {
+    public R add(@Validated(CreateGroup.class) @RequestBody Dept dept) {
         return R.ok(this.deptService.add(dept));
     }
 
@@ -85,14 +88,14 @@ public class DeptController {
      * @return 编辑结果
      */
     @PutMapping("/edit")
-    public R<Boolean> edit(@RequestBody Dept dept) {
+    public R<Boolean> edit(@Validated(UpdateGroup.class) @RequestBody Dept dept) {
         return R.ok(this.deptService.edit(dept));
     }
 
 
     @PutMapping("/save/sort")
-    public R<Boolean> saveSort(@RequestBody List<Long> deptIds,@RequestBody List<Integer> sorts) {
-        return R.ok(this.deptService.saveSort(deptIds,sorts));
+    public R<Boolean> saveSort(@RequestBody List<DeptVo> depts) {
+        return R.ok(this.deptService.saveSort(depts));
     }
     /**
      * 删除数据

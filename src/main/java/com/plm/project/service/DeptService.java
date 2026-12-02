@@ -56,7 +56,7 @@ public interface DeptService extends IService<Dept> {
 
     List<DeptVo> queryByExcludeNoed(Long deptId);
 
-    Boolean saveSort(List<Long> deptIds, List<Integer> sorts);
+    Boolean saveSort(List<DeptVo> depts);
 
     List<Dept> getList(Dept dept);
 

@@ -7,17 +7,17 @@ import com.plm.project.dto.DeleteCheckResultDto;
 import com.plm.project.entity.Dept;
 import com.plm.project.dao.DeptDao;
 import com.plm.project.entity.User;
+import com.plm.project.exception.BizException;
 import com.plm.project.service.DeptService;
 import com.plm.project.vo.DeptVo;
 import io.micrometer.common.util.StringUtils;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -49,14 +49,21 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
         if (dept.getStatus() != null) {
             queryWrapper.eq("status", dept.getStatus());
         }
-        //查询所有父目录，即parent-id为0的目录
-        queryWrapper.eq("parent_id", 0);
-        List<Dept> parentList = this.list(queryWrapper);
+        List<Dept> deptList = this.list(queryWrapper);
+        Set<Long> ids = deptList.stream().map(Dept::getDeptId).collect(Collectors.toSet());
         //TODO 遍历判断是否存在子部门，递归构建DeptVo
-        List<DeptVo> deptVoList = parentList.stream().map(p -> {
+        List<DeptVo> deptVoList = deptList.stream()
+                .filter(d-> d.getParentId().equals(0L) || !ids.contains(d.getParentId()))
+                .sorted(new Comparator<Dept>() {
+                    @Override
+                    public int compare(Dept d1, Dept d2) {
+                        return d1.getOrderNum()-d2.getOrderNum();
+                    }
+                })
+                .map(p -> {
             DeptVo vo = new DeptVo();
+            BeanUtils.copyProperties(p, vo);
             List<DeptVo> children = getChildren(p);
-            vo.setDept(p);
             vo.setChildren(children);
             return vo;
         }).toList();
@@ -69,9 +76,17 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
         queryWrapper.eq("del_flag", 0);
         List<Dept> list = this.list(queryWrapper);
         if (list != null && list.size() > 0) {
-            List<DeptVo> deptVoList = list.stream().map(l -> {
+            List<DeptVo> deptVoList = list.stream()
+                    .sorted(new Comparator<Dept>() {
+
+                        @Override
+                        public int compare(Dept d1, Dept d2) {
+                            return d1.getOrderNum()-d2.getOrderNum();
+                        }
+                    })
+                    .map(l -> {
                 DeptVo vo = new DeptVo();
-                vo.setDept(l);
+                BeanUtils.copyProperties(l, vo);
                 List<DeptVo> children = getChildren(l);
                 vo.setChildren(children);
                 return vo;
@@ -88,10 +103,38 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
         User user = UserContext.get();
         dept.setCreateBy(user.getLoginName());
         dept.setCreateTime(new Date());
+        //是否重名
+        checkUnqiueName(dept);
+        //父部门是否存在
+        checkParentExist(dept.getParentId());
         //求ancestors
         String ancestors = computeAncestors(dept);
         dept.setAncestors(ancestors);
+
         return this.save(dept);
+    }
+
+    private void checkParentExist(Long parentId) {
+        if (!parentId.equals(0L)) {
+            long count = this.count(new QueryWrapper<Dept>().eq("dept_id", parentId));
+            if(count == 0){
+                throw new BizException("父部门不存在！");
+            }
+        }
+    }
+
+    private void checkUnqiueName(Dept dept) {
+        QueryWrapper<Dept> wrapper = new QueryWrapper<>();
+        wrapper.eq("del_flag", 0);
+        wrapper.eq("dept_name", dept.getDeptName());
+        wrapper.eq("parent_id", dept.getParentId());
+        if(dept.getDeptId()!=null){
+            wrapper.ne("dept_id",dept.getDeptId());
+        }
+        long count = this.count(wrapper);
+        if(count>0){
+            throw new BizException("部门名称已存在！");
+        }
     }
 
     private String computeAncestors(Dept dept) {
@@ -110,6 +153,10 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
 
     @Override
     public boolean edit(Dept dept) {
+        checkUnqiueName(dept);
+        if (dept.getParentId()!=null) {
+            checkParentExist(dept.getParentId());
+        }
         dept.setAncestors(computeAncestors(dept));
         dept.setUpdateTime(new Date());
         dept.setUpdateBy(UserContext.get().getLoginName());
@@ -150,10 +197,13 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
                 successList.add(dept.getDeptId());
             }
         }
-        if (failList.size() > 0) {
-            resultDto.setSuccess(false);
+        if (failList.size() == 0) {
+            resultDto.setSuccess(true);
+            this.removeByIds(ids);
+            return resultDto;
         }
         //封装为DTO返回
+        resultDto.setSuccess(false);
         return resultDto;
     }
 
@@ -165,7 +215,7 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
         List<Dept> list = this.list(queryWrapper);
         List<DeptVo> deptVoList = list.stream().map(l -> {
             DeptVo vo = new DeptVo();
-            vo.setDept(l);
+            BeanUtils.copyProperties(l, vo);
             vo.setChildren(null);
             return vo;
         }).toList();
@@ -173,14 +223,24 @@ public class DeptServiceImpl extends ServiceImpl<DeptDao, Dept> implements DeptS
     }
 
     @Override
-    public Boolean saveSort(List<Long> deptIds, List<Integer> sorts) {
-        List<Dept> deptList = new ArrayList();
-        for (int i = 0; i < deptIds.size(); i++) {
-            Dept dept = getById(deptIds.get(i));
-            dept.setOrderNum(sorts.get(i));
+    public Boolean saveSort(List<DeptVo> depts) {
+        //扁平化处理
+        List<Dept> deptList = getDeptList(depts);
+        return this.updateBatchById(deptList);
+    }
+
+    private List<Dept> getDeptList(List<DeptVo> depts) {
+        List<Dept> deptList = new ArrayList<>();
+        for (DeptVo dept : depts) {
             deptList.add(dept);
+            if(dept.getChildren()!=null && dept.getChildren().size()>0){
+                List<Dept> deptChildren = getDeptList(dept.getChildren());
+                if(deptChildren.size()>0){
+                    deptList.addAll(deptChildren);
+                }
+            }
         }
-        return this.saveBatch(deptList);
+        return deptList;
     }
 
     @Override

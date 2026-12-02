@@ -82,7 +82,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao,Menu> implements MenuSe
         checkMenuNameUnique(menu.getMenuName(),null);
         //校验外链是否是http(s)开头
         //如果不是外链，路由地址和名称应唯一
-        checkUrl(menu.getIsFrame(),menu.getPath(),null);
+        if(!menu.getMenuType().equals("F")){
+            checkUrl(menu.getIsFrame(),menu.getPath(),null);
+        }
         Menu menu1 = new Menu();
         BeanUtils.copyProperties(menu,menu1);
         menu1.setCreateBy(UserContext.get().getLoginName());
@@ -91,6 +93,18 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao,Menu> implements MenuSe
         return true;
     }
 
+    private void checkPathEmpty(String menuType, String path) {
+        if(menuType.equals("M") || menuType.equals("C")){
+            throw new MenuExecption("目录、菜单的路由地址不应为空");
+        }
+    }
+
+    /**
+     * 检查路由地址唯一性，或外链格式是否正确
+     * @param isFrame
+     * @param url
+     * @param selfId
+     */
     private void checkUrl(String isFrame, String url,Long selfId) {
         if("0".equals(isFrame)){
             //判断外链格式
@@ -125,16 +139,21 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao,Menu> implements MenuSe
 
     @Override
     public boolean edit(MenuVo menu) {
-        //校验菜单名称唯一
-        checkMenuNameUnique(menu.getMenuName(),menu.getMenuId());
-        //校验路由地址
-        checkUrl(menu.getIsFrame(),menu.getPath(),menu.getMenuId());
-        //父菜单不能是自己
-        if(menu.getParentId()==menu.getMenuId()){
-            throw new MenuExecption("上级菜单不能选择自己");
-        }
         Menu menu1 = new Menu();
         BeanUtils.copyProperties(menu,menu1);
+        //父菜单不能是自己
+        if(menu1.getParentId()==menu1.getMenuId()){
+            throw new MenuExecption("上级菜单不能选择自己");
+        }
+        //校验菜单名称唯一
+        checkMenuNameUnique(menu1.getMenuName(),menu1.getMenuId());
+        //校验地址是否允许为空
+        if(StringUtils.isEmpty(menu1.getPath())){
+            checkPathEmpty(menu1.getMenuType(),menu1.getPath());
+        }else{
+            //校验路由地址
+            checkUrl(menu1.getIsFrame(),menu1.getPath(),menu1.getMenuId());
+        }
         menu1.setUpdateBy(UserContext.get().getLoginName());
         menu1.setUpdateTime(new Date());
         return this.updateById(menu1);
@@ -242,8 +261,23 @@ public class MenuServiceImpl extends ServiceImpl<MenuDao,Menu> implements MenuSe
     }
 
     @Override
-    public Boolean updateSort(List<Menu> menus) {
-        return this.updateBatchById(menus);
+    public Boolean updateSort(List<MenuVo> menus) {
+        List<Menu> menuList = getMenuList(menus);
+        return this.updateBatchById(menuList);
+    }
+
+    private List<Menu> getMenuList(List<MenuVo> menus) {
+        List<Menu> menuList = new ArrayList<>();
+        for (MenuVo menuVo : menus) {
+            menuList.add(menuVo);
+            if(menuVo.getChildren()!=null && menuVo.getChildren().size()>0){
+                List<Menu> menuChildren = getMenuList(menuVo.getChildren());
+                if(menuChildren.size()>0){
+                    menuList.addAll(menuChildren);
+                }
+            }
+        }
+        return menuList;
     }
 
     @Override

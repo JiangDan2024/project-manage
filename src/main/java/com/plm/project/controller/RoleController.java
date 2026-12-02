@@ -4,9 +4,13 @@ import com.plm.project.entity.UserRole;
 import com.plm.project.service.RoleService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.plm.project.utils.ExcelUtils;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.UpdateGroup;
 import com.plm.project.vo.RoleVo;
 import com.plm.project.vo.UserVo;
+import com.plm.project.vo.query.UserQueryVo;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.plm.project.common.R;
 import com.plm.project.vo.query.RoleQueryVo;
@@ -58,7 +62,7 @@ public class RoleController {
      * @return 新增结果
      */
     @PostMapping("/add")
-    public R<Boolean> add(@RequestBody RoleVo role) {
+    public R<Boolean> add(@Validated(CreateGroup.class) @RequestBody RoleVo role) {
         return R.ok(this.roleService.add(role));
     }
 
@@ -69,7 +73,7 @@ public class RoleController {
      * @return 编辑结果
      */
     @PutMapping("/edit")
-    public R edit(@RequestBody RoleVo role) {
+    public R edit(@Validated(UpdateGroup.class) @RequestBody RoleVo role) {
         return R.ok(this.roleService.edit(role));
     }
 
@@ -79,30 +83,32 @@ public class RoleController {
      * @return
      */
     @PutMapping("/changeStatus")
-    public R<Boolean> changeStatus(@RequestBody RoleVo role) {
+    public R<Boolean> changeStatus(@Validated(UpdateGroup.class) @RequestBody RoleVo role) {
 
         return R.ok(this.roleService.changeStatus(role));
     }
 
     /**
      * 查询该角色已分配的用户
-     * @param role
+     * @param vo
+     * @param roleId
      * @return
      */
     @GetMapping("/authUser/allocatedList")
-    public R<IPage<UserVo>> allocatedList(@RequestParam RoleQueryVo role) {
+    public R<IPage<UserVo>> allocatedList(UserQueryVo vo,@RequestParam Long roleId) {
 
-        return R.ok(this.roleService.allocatedList(role));
+        return R.ok(this.roleService.allocatedList(vo,roleId));
     }
 
     /**
      * 查询未分配用户角色列表
-     * @param role
+     * @param vo
+     * @param roleId
      * @return
      */
     @GetMapping("/authUser/unallocatedList")
-    public R<IPage<UserVo>> unallocatedList(@RequestParam RoleQueryVo role) {
-        return R.ok(this.roleService.unallocatedList(role));
+    public R<IPage<UserVo>> unallocatedList(UserQueryVo vo,@RequestParam Long roleId) {
+        return R.ok(this.roleService.unallocatedList(vo,roleId));
     }
 
     /**

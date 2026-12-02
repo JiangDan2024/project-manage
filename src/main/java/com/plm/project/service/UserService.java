@@ -64,9 +64,9 @@ public interface UserService extends IService<User>,EntiyService<UserSnapshotVo>
 
     Boolean changeStatus(User user);
 
-    IPage<UserVo> allocatedList(List<Long> userIds, Integer pageNum, Integer pageSize);
+    IPage<UserVo> allocatedList(List<Long> userIds, UserQueryVo vo);
 
-    IPage<UserVo> unallocatedList(List<Long> userIds, Integer pageNum, Integer pageSize);
+    IPage<UserVo> unallocatedList(List<Long> userIds,UserQueryVo vo);
 
     UserVo getOneByLoginacct(String loginacct);
 

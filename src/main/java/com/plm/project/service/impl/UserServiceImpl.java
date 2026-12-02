@@ -76,10 +76,8 @@ public class UserServiceImpl extends ServiceImpl<UserDao,User> implements UserSe
         BeanUtils.copyProperties(user,vo);
         //查出对应的role信息
         List<Long> roleIds = userRoleService.getRolesByUserId(id);
-        List<Role> roleList = new ArrayList<>();
-        if (roleIds != null && !roleIds.isEmpty()) {
-            roleList = roleDao.selectList(new QueryWrapper<Role>().eq("status",'0').eq("del_flag",'0'));
-        }
+        vo.setRoleIds(roleIds);
+        List<Role> roleList = roleDao.selectList(new QueryWrapper<Role>().eq("status",'0').eq("del_flag",'0'));
         if(roleList!=null&&roleList.size()>0){
             List<RoleVo> roleVos = roleList.stream().map(r -> {
                 RoleVo roleVo = new RoleVo();
@@ -114,6 +112,9 @@ public class UserServiceImpl extends ServiceImpl<UserDao,User> implements UserSe
         }
         if(user.getEndTime()!=null){
             wrapper.le("create_time",user.getEndTime());
+        }
+        if(user.getDeptId()!=null){
+            wrapper.eq("dept_id",user.getDeptId());
         }
         //查出用户信息
         IPage<User> userIPage = this.page(page,wrapper);
@@ -222,12 +223,20 @@ public class UserServiceImpl extends ServiceImpl<UserDao,User> implements UserSe
     }
 
     @Override
-    public IPage<UserVo> allocatedList(List<Long> userIds, Integer pageNum, Integer pageSize) {
-        Page<User> page = new Page(pageNum, pageSize);
+    public IPage<UserVo> allocatedList(List<Long> userIds, UserQueryVo vo) {
+        Page<User> page = new Page(vo.getPageNum(), vo.getPageSize());
         QueryWrapper<User> queryWrapper = new QueryWrapper<User>();
         queryWrapper.eq("del_flag",0);
         if (userIds!=null&&userIds.size()>0) {
             queryWrapper.in("user_id",userIds);
+        }
+        if(StringUtils.isNotEmpty(vo.getKeyword())){
+            queryWrapper.and(q->q.like("login_name",vo.getKeyword())
+                    .or()
+                    .like("user_name",vo.getKeyword()));
+        }
+        if(StringUtils.isNotEmpty(vo.getPhoneNumber())){
+            queryWrapper.like("phone_number",vo.getPhoneNumber());
         }
         IPage<User> userIPage = this.page(page,queryWrapper);
         IPage<UserVo> convert = getConvert(userIPage);
@@ -235,12 +244,20 @@ public class UserServiceImpl extends ServiceImpl<UserDao,User> implements UserSe
     }
 
     @Override
-    public IPage<UserVo> unallocatedList(List<Long> userIds, Integer pageNum, Integer pageSize) {
-        Page<User> page = new Page(pageNum, pageSize);
+    public IPage<UserVo> unallocatedList(List<Long> userIds, UserQueryVo vo) {
+        Page<User> page = new Page(vo.getPageNum(), vo.getPageSize());
         QueryWrapper<User> queryWrapper = new QueryWrapper<User>();
         queryWrapper.eq("del_flag",0);
         if (userIds!=null&&userIds.size()>0) {
             queryWrapper.notIn("user_id",userIds);
+        }
+        if(StringUtils.isNotEmpty(vo.getKeyword())){
+            queryWrapper.and(q->q.like("login_name",vo.getKeyword())
+                    .or()
+                    .like("user_name",vo.getKeyword()));
+        }
+        if(StringUtils.isNotEmpty(vo.getPhoneNumber())){
+            queryWrapper.like("phone_number",vo.getPhoneNumber());
         }
         IPage<User> userIPage = this.page(page,queryWrapper);
         IPage<UserVo> convert = getConvert(userIPage);

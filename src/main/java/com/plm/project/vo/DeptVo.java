@@ -6,7 +6,6 @@ import lombok.Data;
 import java.util.List;
 
 @Data
-public class DeptVo {
-    private Dept dept;
+public class DeptVo extends Dept{
     private List<DeptVo> children;
 }

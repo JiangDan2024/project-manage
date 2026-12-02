@@ -9,6 +9,11 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.plm.project.common.annotation.BizId;
 import com.plm.project.common.annotation.ExcelDict;
 import com.plm.project.common.component.CommonStringStringConverter;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.UpdateGroup;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Null;
 import lombok.Data;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.ToString;
@@ -30,6 +35,8 @@ public class User implements Serializable, SaJsonType {
      */
     @BizId
     @TableId("user_id")
+    @NotNull(message = "更新时，用户编号不应为空",groups = UpdateGroup.class)
+    @Null(message = "新增时，用户编号应为空",groups = CreateGroup.class)
     private Long userId;
     /**
      * 部门ID
@@ -38,10 +45,12 @@ public class User implements Serializable, SaJsonType {
     /**
      * 登录账号
      */
+    @NotBlank(message = "用户名称不应为空",groups = CreateGroup.class)
     private String loginName;
     /**
      * 用户昵称
      */
+    @NotBlank(message = "用户昵称不能为空",groups = CreateGroup.class)
     private String userName;
     /**
      * 用户邮箱

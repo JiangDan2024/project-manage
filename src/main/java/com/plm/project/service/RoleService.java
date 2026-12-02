@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.plm.project.vo.query.UserQueryVo;
 
 /**
  * 角色信息表(Role)表服务接口
@@ -60,9 +61,9 @@ public interface RoleService extends IService<Role> {
 
     Boolean changeStatus(RoleVo role);
 
-    IPage<UserVo> allocatedList(RoleQueryVo role);
+    IPage<UserVo> allocatedList(UserQueryVo vo,Long roleId);
 
-    IPage<UserVo> unallocatedList(RoleQueryVo role);
+    IPage<UserVo> unallocatedList(UserQueryVo vo, Long roleId);
 
     Boolean selectAll(RoleVo role);
 

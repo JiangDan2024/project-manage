@@ -5,10 +5,15 @@ import com.plm.project.dto.DeleteCheckResultDto;
 import com.plm.project.entity.Menu;
 import com.plm.project.exception.MenuExecption;
 import com.plm.project.service.MenuService;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.SortUpdateGroup;
+import com.plm.project.validator.UpdateGroup;
 import com.plm.project.vo.MenuRoleVo;
 import com.plm.project.vo.MenuTreeVo;
 import com.plm.project.vo.MenuVo;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.plm.project.common.R;
 import com.plm.project.vo.query.MenuQueryVo;
@@ -80,7 +85,7 @@ public class MenuController {
      * @return 新增结果
      */
     @PostMapping("/add")
-    public R add(@Valid @RequestBody MenuVo menu) {
+    public R add(@Validated(CreateGroup.class) @RequestBody MenuVo menu) {
         try{
             return R.ok(this.menuService.add(menu));
         }catch (MenuExecption e){
@@ -95,7 +100,7 @@ public class MenuController {
      * @return 编辑结果
      */
     @PutMapping("/edit")
-    public R edit(@Valid @RequestBody MenuVo menu) {
+    public R edit(@Validated(UpdateGroup.class) @RequestBody MenuVo menu) {
         try{
             return R.ok(this.menuService.edit(menu));
         }catch (MenuExecption e){
@@ -109,7 +114,10 @@ public class MenuController {
      * @return
      */
     @PutMapping("/updateSort")
-    public R<Boolean> updateSort(@RequestBody List<Menu> menus) {
+    public R<Boolean> updateSort(
+            @RequestBody
+            @NotEmpty(message = "更新列表不得为空！")
+            List<@Valid MenuVo> menus) {
         return R.ok(this.menuService.updateSort(menus));
     }
 

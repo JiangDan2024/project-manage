@@ -131,6 +131,13 @@
             <artifactId>fesod-sheet</artifactId>
             <version>2.1.0-incubating</version>
         </dependency>
+        <!--Hutool工具包，实现条件校验时，用于得到反射中的各个字段-->
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-core</artifactId>
+            <version>5.8.46</version>
+        </dependency>
+
     </dependencies>
 
     <build>

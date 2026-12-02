@@ -5,6 +5,11 @@ import java.io.Serializable;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.UpdateGroup;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Null;
 import lombok.Data;
 import com.baomidou.mybatisplus.annotation.TableName;
 
@@ -22,10 +27,13 @@ public class Dept implements Serializable {
      * 部门id
      */
     @TableId("dept_id")
+    @NotNull(message = "更新时，部门ID不应为空",groups = UpdateGroup.class)
+    @Null(message = "新增时，部门ID应为空",groups = CreateGroup.class)
     private Long deptId;
     /**
      * 父部门id
      */
+    @NotNull(message = "父部门不应该为空",groups = CreateGroup.class)
     private Long parentId;
     /**
      * 祖级列表
@@ -34,6 +42,7 @@ public class Dept implements Serializable {
     /**
      * 部门名称
      */
+    @NotBlank(message = "部门名称不能为空",groups = CreateGroup.class)
     private String deptName;
     /**
      * 显示顺序

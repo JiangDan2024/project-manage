@@ -3,8 +3,14 @@ package com.plm.project.entity;
 import java.util.Date;
 import java.io.Serializable;
 
+import com.plm.project.common.annotation.EnableCondition;
+import com.plm.project.common.annotation.NotNullOn;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.SortUpdateGroup;
+import com.plm.project.validator.UpdateGroup;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Null;
 import lombok.Data;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -16,32 +22,38 @@ import com.baomidou.mybatisplus.annotation.TableId;
  */
 @Data
 @TableName(value = "sys_menu")
+@EnableCondition(groups = CreateGroup.class)
 public class Menu implements Serializable {
     private static final long serialVersionUID = 607675434279002161L;
     /**
      * 菜单ID
      */     
-    @TableId("menu_id")      
+    @TableId("menu_id")
+    @NotNull(message = "菜单ID不应为空",groups = UpdateGroup.class)
+    @Null(message = "新增时菜单ID应为空",groups = CreateGroup.class)
+    @NotNull(message = "菜单ID不应为空")
     private Long menuId;
     /**
      * 菜单名称
      */
-    @NotEmpty(message = "菜单名称不为空")
+    @NotEmpty(message = "菜单名称不为空",groups = CreateGroup.class)
     private String menuName;
     /**
      * 父菜单ID
      */
-    @NotNull(message = "父类菜单不为空")
+    @NotNull(message = "父类菜单不为空",groups = CreateGroup.class)
     private Long parentId;
     /**
      * 显示顺序
      */
-    @NotNull(message = "显示顺序不为空")
+    @NotNull(message = "显示顺序不为空",groups = CreateGroup.class)
+    @NotNull(message = "显示顺序不应为空")
     private Integer orderNum;
     /**
      * 路由地址
      */
-    @NotEmpty(message = "路由地址不为空")
+    @NotNullOn(on = "#menuType =='M'",message = "目录的路由地址不能为空")
+    @NotNullOn(on = "#menuType =='C'",message = "菜单的路由地址不能为空")
     private String path;
     /**
      * 组件路径

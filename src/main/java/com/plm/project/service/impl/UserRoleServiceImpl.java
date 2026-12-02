@@ -62,7 +62,7 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao,UserRole> imple
     @Override
     public List<Long> getUserByRoleId(Long roleId) {
         List<UserRole> roleUserList = this.list(new QueryWrapper<UserRole>().eq("role_id", roleId));
-        List<Long> list = roleUserList.stream().map(UserRole::getRoleId).toList();
+        List<Long> list = roleUserList.stream().map(UserRole::getUserId).toList();
         return list;
     }
 
@@ -76,19 +76,19 @@ public class UserRoleServiceImpl extends ServiceImpl<UserRoleDao,UserRole> imple
     @Override
     public boolean batchRelation(Long roleId, List<Long> userIds) {
         //删除之前的
-        boolean b = this.remove(new QueryWrapper<UserRole>().eq("role_id", roleId));
+//        boolean b = this.remove(new QueryWrapper<UserRole>().eq("role_id", roleId));
         //重新保存
-        if (b){
-            if (userIds!=null&&userIds.size()>0){
-                List<UserRole> userRoleList = userIds.stream().map(u -> {
-                    UserRole userRole = new UserRole();
-                    userRole.setUserId(u);
-                    userRole.setRoleId(roleId);
-                    return userRole;
-                }).toList();
-                this.saveBatch(userRoleList);
-            }
+
+        if (userIds!=null&&userIds.size()>0){
+            List<UserRole> userRoleList = userIds.stream().map(u -> {
+                UserRole userRole = new UserRole();
+                userRole.setUserId(u);
+                userRole.setRoleId(roleId);
+                return userRole;
+            }).toList();
+            this.saveBatch(userRoleList);
         }
+
         return true;
     }
 

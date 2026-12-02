@@ -8,6 +8,7 @@ import com.plm.project.exception.RoleException;
 import com.plm.project.service.*;
 import com.plm.project.vo.RoleVo;
 import com.plm.project.vo.UserVo;
+import com.plm.project.vo.query.UserQueryVo;
 import io.micrometer.common.util.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -174,24 +175,24 @@ public class RoleServiceImpl extends ServiceImpl<RoleDao,Role> implements RoleSe
     }
 
     @Override
-    public IPage<UserVo> allocatedList(RoleQueryVo role) {
+    public IPage<UserVo> allocatedList(UserQueryVo vo,Long roleId) {
         //去关联表查询用户ids
-        List<Long> userIds = userRoleService.getUserByRoleId(role.getRoleId());
+        List<Long> userIds = userRoleService.getUserByRoleId(roleId);
         //查询用户信息，传入分页信息
         if (userIds!=null&&userIds.size()>0) {
-            IPage<UserVo> userVoIPage = userService.allocatedList(userIds,role.getPageNum(),role.getPageSize());
+            IPage<UserVo> userVoIPage = userService.allocatedList(userIds,vo);
             return userVoIPage;
         }
         return null;
     }
 
     @Override
-    public IPage<UserVo> unallocatedList(RoleQueryVo role) {
+    public IPage<UserVo> unallocatedList(UserQueryVo vo,Long roleId) {
         //去关联表查询用户ids
-        List<Long> userIds = userRoleService.getUserByRoleId(role.getRoleId());
+        List<Long> userIds = userRoleService.getUserByRoleId(roleId);
         //查询用户信息，传入分页信息
         if (userIds!=null&&userIds.size()>0) {
-            IPage<UserVo> userVoIPage = userService.unallocatedList(userIds,role.getPageNum(),role.getPageSize());
+            IPage<UserVo> userVoIPage = userService.unallocatedList(userIds,vo);
             return userVoIPage;
         }
         return null;

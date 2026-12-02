@@ -11,12 +11,15 @@ import com.plm.project.entity.User;
 import com.plm.project.exception.LoginNameExistException;
 import com.plm.project.service.UserService;
 import com.plm.project.utils.ExcelUtils;
+import com.plm.project.validator.CreateGroup;
+import com.plm.project.validator.UpdateGroup;
 import com.plm.project.vo.RoleVo;
 import com.plm.project.vo.UserVo;
 import com.plm.project.vo.excel.UserExcelVo;
 import com.plm.project.vo.snapshot.UserSnapshotVo;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.BeanUtils;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.plm.project.common.R;
 import com.plm.project.vo.query.UserQueryVo;
@@ -75,7 +78,7 @@ public class UserController {
      * @return 新增结果
      */
     @PostMapping("/add")
-    public R add(@RequestBody UserVo user) {
+    public R add(@Validated(CreateGroup.class) @RequestBody UserVo user) {
         try {
             return R.ok(this.userService.add(user));
         }catch (LoginNameExistException error){
@@ -91,7 +94,7 @@ public class UserController {
      */
     @Change(oldEntity = UserSnapshotVo.class,newEntity = UserVo.class,entityName = AuditEntityType.USER)
     @PutMapping("/edit")
-    public R edit(@RequestBody UserVo user) {
+    public R edit(@Validated(UpdateGroup.class) @RequestBody UserVo user) {
         return R.ok(this.userService.edit(user));
     }
 

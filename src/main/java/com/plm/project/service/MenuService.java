@@ -62,7 +62,7 @@ public interface MenuService extends IService<Menu> {
 
     MenuRoleVo roleMenuTreeselect(Long roleId);
 
-    Boolean updateSort(List<Menu> menus);
+    Boolean updateSort(List<MenuVo> menus);
 
     DeleteCheckResultDto deleteById(Long id);
 
